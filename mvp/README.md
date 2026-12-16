@@ -27,9 +27,18 @@ cp .env.example .env
 # 3. 寫入展示用測試商品（可重複執行，冪等寫入）
 python seed.py
 
-# 4. 啟動 FastAPI（Swagger UI: http://127.0.0.1:8000/docs）
+# 4. 啟動 FastAPI 服務
 uvicorn app.main:app --reload
 ```
+
+啟動成功（顯示 `Application startup complete.`）後，請改開啟以下入口：
+
+- **Swagger UI（互動式測試介面）**：`http://127.0.0.1:8000/docs`
+- **ReDoc API 文件**：`http://127.0.0.1:8000/redoc`
+- **健康檢查**：`http://127.0.0.1:8000/health`
+- **公開商品列表**：`http://127.0.0.1:8000/api/v1/items`
+
+> **注意**：本專案為純後端 API，未註冊根路徑 `GET /`（及 `/favicon.ico`），直接開啟 `http://127.0.0.1:8000/` 回傳 `404 Not Found` 屬正常行為。測試完成後按 `Ctrl+C` 停止服務。
 
 ## 執行自動化測試
 
