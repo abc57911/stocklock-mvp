@@ -19,7 +19,7 @@
 | **A. 產品提案（1～2 頁）** | [docs/product-proposal.md](docs/product-proposal.md) | 完整回應 Q1～Q5、台灣競品查證對照、嚴格區分「觀察事實」與「未驗證假設」、14 天驗證計畫與 Pivot 策略 |
 | **B. MVP 與程式碼** | [mvp/README.md](mvp/README.md) | FastAPI 分層後端（`mvp/app/`）、冪等測試資料（`mvp/seed.py`）、15 項自動化測試（`mvp/tests/`） |
 | **C. AI 使用與資安紀錄** | [docs/ai-and-security.md](docs/ai-and-security.md) | 3 段真實工程決策與修正紀錄、必答三題、4 項資安風險對照表與可重現 `pytest`／`curl` 實測輸出 |
-| **D. 成果展示與驗收腳本** | [docs/demo-script.md](docs/demo-script.md) | 3～5 分鐘展示節奏、正常／異常／併發／資安可重現操作步驟、真實可用 vs. 模擬範圍說明 |
+| **D. 成果展示與驗收腳本** | [docs/demo-script.md](docs/demo-script.md) | 實機操作影片（[stocklock-demo.mp4](docs/media/stocklock-demo.mp4)）、8 張逐步截圖、展示節奏、可重現驗收步驟與模擬邊界說明 |
 
 > 專案架構、驗證紀錄與操作指南索引見 [knowledge/README.md](knowledge/README.md)。
 

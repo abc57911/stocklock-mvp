@@ -1,8 +1,61 @@
-# 成果展示與驗收腳本（交付 D：3～5 分鐘）
+# 成果展示與驗收腳本（交付 D）
 
-> 本文件提供完整的 3～5 分鐘成果展示節奏，以及面試官可直接在終端機或 Swagger UI（`http://127.0.0.1:8000/docs`）重現的正常、異常、併發與資安驗收步驟。
+> 本文件提供 **自動化實機操作影片**、**8 張逐步實機截圖**、**3～5 分鐘口頭展示節奏**，以及評審可於終端機或 Swagger UI（`http://127.0.0.1:8000/docs`）直接重現的完整驗收步驟。
 
-## 一、展示大綱（建議節奏：約 4 分 30 秒）
+## 一、自動化實機操作影片
+
+- **影片檔案**：[stocklock-demo.mp4](media/stocklock-demo.mp4)（約 40 秒｜1280×800 H.264 MP4｜約 1.2 MB）
+- **影片涵蓋內容**：由本機真實啟動之 FastAPI + SQLite（WAL）環境，搭配 Playwright 逐步驅動 Swagger UI（`/docs`），實測完整正常流程（查詢商品 → 買家授權 → 建立保留單 `201` → 冪等重播 `200` → 確認付款 `200 CONFIRMED`）、兩項資安攔截（非法負數＋Mass Assignment `422`、IDOR 跨買家越權 `403`），以及最後展示真實 `pytest -v` 15 passed 測試結果。
+
+> 提示：於 GitHub 網頁點開 [stocklock-demo.mp4](media/stocklock-demo.mp4) 後，可點擊右上角 **Download / View raw** 檢視或播放完整影片；下方亦附上同批次實機操作截圖可直接線上瀏覽。
+
+---
+
+## 二、實機操作截圖導覽（全流程可視化）
+
+### 1. OpenAPI / Swagger UI 總覽
+FastAPI 自動生成 API 文件，清楚呈現商品、保留單與系統健康檢查端點與 Bearer 驗證鎖頭。
+
+![Swagger UI 總覽](media/01-swagger-overview.png)
+
+### 2. 公開查詢開團商品列表（`GET /api/v1/items` → `200 OK`）
+查詢前自動觸發逾時釋放；由 `seed.py` 寫入的 3 筆開團商品即時呈現，`item_id=1` 初始 `available_stock = 5`。
+
+![查詢開團商品列表](media/02-list-items.png)
+
+### 3. 買家 1 建立限時保留單（`POST /api/v1/reservations` → `201 Created`）
+帶入 `Authorization: Bearer demo-buyer-1-token` 與 `Idempotency-Key: demo-order-001` 原子扣減 2 件，回傳 `status: "RESERVED"` 與 15 分鐘 `expires_at`。
+
+![建立限時保留單 201](media/03-create-reservation-201.png)
+
+### 4. 冪等防重複下單（相同 `Idempotency-Key` 重送 → `200 OK`）
+重送相同請求與冪等鍵時，回傳既有保留單 `id=1`（狀態碼改為 `200`），不重複扣減庫存。
+
+![冪等重播 200](media/04-idempotency-replay-200.png)
+
+### 5. 資安實測 A：負數數量與 Mass Assignment 注入攔截（→ `422`）
+送出 `{"item_id": 1, "quantity": -5, "status": "CONFIRMED"}`，Pydantic v2（`extra="forbid"`）即時攔截並回傳標準 JSON 錯誤碼 `VALIDATION_ERROR`（`greater_than` 與 `extra_forbidden`）。
+
+![輸入驗證與 Mass Assignment 422](media/05-security-validation-422.png)
+
+### 6. 買家 1 確認付款（`POST /api/v1/reservations/1/confirm` → `200 CONFIRMED`）
+買家本人模擬付款完成，狀態由 `RESERVED` 原子更新為 `CONFIRMED`。
+
+![確認付款 200 CONFIRMED](media/06-confirm-reservation-200.png)
+
+### 7. 資安實測 B：IDOR 跨買家越權存取阻擋（→ `403 Forbidden`）
+切換為買家 2（`demo-buyer-2-token`）嘗試查詢買家 1 的保留單 `#1`，Service 層強制比對擁有者並回傳 `403 FORBIDDEN_RESOURCE`。
+
+![IDOR 越權存取 403](media/07-security-idor-403.png)
+
+### 8. 自動化測試實測結果（`.venv/bin/pytest -v` → `15 passed`）
+涵蓋多執行緒併發防超賣（10 執行緒搶 1 件、20 執行緒搶 5 件、6 執行緒同冪等鍵連點）、TTL 逾時釋放與 6 項資安防護測試全數通過。
+
+![pytest 15 passed 實測畫面](media/08-pytest-results.png)
+
+---
+
+## 三、口頭展示大綱（建議節奏：3～5 分鐘）
 
 1. **0:00–0:45｜問題與產品定位**
    - 切入痛點：LINE 團購主與限量烘焙小賣家用 Google 表單或 `+1` 接單，開搶瞬間易超賣爆團、棄單長期佔用名額；而專業整單系統月費門檻過高。
@@ -24,7 +77,7 @@
 
 ---
 
-## 二、MVP 驗收步驟（可完整重現）
+## 四、MVP 驗收步驟（命令列可完整重現）
 
 ### 環境準備（前置條件）
 ```bash
@@ -38,91 +91,55 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 另開一個終端機視窗執行下方驗收指令（或開啟瀏覽器至 `http://127.0.0.1:8000/docs` 透過 Swagger UI 操作）。
 
----
-
 ### 驗收 1｜正常操作：查詢商品 → 建立保留單 → 冪等重播 → 確認付款
-
-- **操作步驟**：
 ```bash
 # 1. 健康檢查與查詢初始商品（item_id=1 初始 available_stock=5）
 curl -sS -w "\nHTTP %{http_code}\n" http://127.0.0.1:8000/health
 curl -sS -w "\nHTTP %{http_code}\n" http://127.0.0.1:8000/api/v1/items
 
-# 2. 買家 1 建立限時保留單（扣減 2 件）
+# 2. 買家 1 建立限時保留單（扣減 2 件 -> HTTP 201）
 curl -sS -w "\nHTTP %{http_code}\n" -X POST http://127.0.0.1:8000/api/v1/reservations \
   -H "Authorization: Bearer demo-buyer-1-token" \
   -H "Idempotency-Key: smoke-key-001" \
   -H "Content-Type: application/json" \
   -d '{"item_id": 1, "quantity": 2}'
 
-# 3. 同買家以相同 Idempotency-Key 重送（防連點重複扣庫存）
+# 3. 同買家以相同 Idempotency-Key 重送（防連點 -> HTTP 200，不重複扣庫存）
 curl -sS -w "\nHTTP %{http_code}\n" -X POST http://127.0.0.1:8000/api/v1/reservations \
   -H "Authorization: Bearer demo-buyer-1-token" \
   -H "Idempotency-Key: smoke-key-001" \
   -H "Content-Type: application/json" \
   -d '{"item_id": 1, "quantity": 2}'
 
-# 4. 買家 1 模擬確認付款（轉為 CONFIRMED）
+# 4. 買家 1 模擬確認付款（轉為 CONFIRMED -> HTTP 200）
 curl -sS -w "\nHTTP %{http_code}\n" -X POST http://127.0.0.1:8000/api/v1/reservations/1/confirm \
   -H "Authorization: Bearer demo-buyer-1-token"
 ```
 
-- **預期結果**：
-  1. `/health` 回傳 `200` `{"status":"ok"}`；`/api/v1/items` 回傳 3 筆範例商品。
-  2. 第一次建立保留單回傳 `201`，狀態為 `RESERVED`，商品剩餘庫存由 `5` 扣減為 `3`。
-  3. 相同 `Idempotency-Key` 重送回傳 `200` 與同一筆保留單 `id=1`，庫存維持 `3` 不重複扣減。
-  4. 確認付款回傳 `200`，保留單狀態更新為 `CONFIRMED`。
-
-- **實際結果（2026-12-16 實測輸出）**：
-  - `GET /health` → `{"status":"ok"}`（`HTTP 200`）
-  - `POST /api/v1/reservations`（首次）→ `{"id":1,"item_id":1,"buyer_id":"buyer_1","quantity":2,"status":"RESERVED","idempotency_key":"smoke-key-001",...}`（`HTTP 201`）
-  - `POST /api/v1/reservations`（重播）→ 回傳相同 `id=1`（`HTTP 200`）
-  - `POST /api/v1/reservations/1/confirm` → `{"id":1,...,"status":"CONFIRMED",...}`（`HTTP 200`）
-
----
-
 ### 驗收 2｜異常與資安操作：越權存取（IDOR）與參數篡改
-
-- **情境 A（越權存取 IDOR）**：買家 2 嘗試查詢買家 1 的保留單（`id=1`）。
 ```bash
+# IDOR：買家 2 嘗試查詢買家 1 保留單（預期 HTTP 403 FORBIDDEN_RESOURCE）
 curl -sS -w "\nHTTP %{http_code}\n" http://127.0.0.1:8000/api/v1/reservations/1 \
   -H "Authorization: Bearer demo-buyer-2-token"
-```
-- **預期結果**：回傳 `403 Forbidden`（`FORBIDDEN_RESOURCE`），不洩漏他人訂單資料。
-- **實際結果（2026-12-16 實測輸出）**：
-```json
-{"code":"FORBIDDEN_RESOURCE","message":"無權限檢視其他買家的保留單"}
-HTTP 403
-```
 
-- **情境 B（非法數值與 Mass Assignment 注入）**：送出負數數量並嘗試於請求內強制寫入 `status: "CONFIRMED"`。
-```bash
+# 非法數值與 Mass Assignment（預期 HTTP 422 VALIDATION_ERROR）
 curl -sS -w "\nHTTP %{http_code}\n" -X POST http://127.0.0.1:8000/api/v1/reservations \
   -H "Authorization: Bearer demo-buyer-1-token" \
   -H "Idempotency-Key: smoke-bad-input" \
   -H "Content-Type: application/json" \
   -d '{"item_id": 1, "quantity": -5, "status": "CONFIRMED"}'
 ```
-- **預期結果**：回傳 `422 Unprocessable Entity`（`VALIDATION_ERROR`），明確拒絕非法數值與未授權欄位。
-- **實際結果（2026-12-16 實測輸出）**：
-```json
-{"code":"VALIDATION_ERROR","message":"請求參數驗證失敗","details":[{"loc":["body","quantity"],"msg":"Input should be greater than 0","type":"greater_than"},{"loc":["body","status"],"msg":"Extra inputs are not permitted","type":"extra_forbidden"}]}
-HTTP 422
-```
-
----
 
 ### 驗收 3｜自動化併發防超賣與 TTL 釋放驗證
-
 ```bash
 cd mvp
 .venv/bin/pytest -v
 ```
-- **實際結果（2026-12-16）**：**15 passed in 2.64s**（涵蓋 10 執行緒搶 1 件、20 執行緒搶 5 件、6 執行緒同冪等鍵連點、TTL 1 秒逾時釋放、IDOR／RBAC／SQLi／500 錯誤不洩漏內部資訊）。
+- **實際結果（2026-12-16）**：**15 passed**（涵蓋 10 執行緒搶 1 件、20 執行緒搶 5 件、6 執行緒同冪等鍵連點、TTL 1 秒逾時釋放、IDOR／RBAC／SQLi／500 錯誤不洩漏內部資訊）。
 
 ---
 
-## 三、真實實作 vs. 模擬範圍與限制
+## 五、真實實作 vs. 模擬範圍與限制
 
 - **真實可用**：
   - 完整的 FastAPI REST API 與自動生成 OpenAPI / Swagger UI 文件。

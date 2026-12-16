@@ -19,7 +19,7 @@
 | A. 產品提案（1～2 頁） | `docs/product-proposal.md` | 已完成（含公開競品查證、事實與假設區分、14 天驗證計畫） |
 | B. MVP 與程式碼 | `mvp/` | 已完成並通過 15 項 `pytest` 與本機 `curl` 實測 |
 | C. AI 使用與資安紀錄 | `docs/ai-and-security.md` | 已完成（含 3 段真實工程決策、必答三題、4 項資安風險與實測輸出） |
-| D. 成果展示（3～5 分鐘） | `docs/demo-script.md` | 已完成（含展示節奏、正常／異常可重現驗收與模擬邊界） |
+| D. 成果展示（3～5 分鐘） | `docs/demo-script.md`、`docs/media/` | 已完成（含自動化實機操作影片 MP4、8 張逐步截圖、展示節奏與可重現驗收） |
 | 應徵意願信（12/18 前） | `application-email.md` | 待補齊履歷／GitHub 連結後寄出（已排除版控） |
 
 ## 下一步
