@@ -32,10 +32,14 @@
   2. Pydantic v2 預設允許 JSON `{"quantity": true}` 隱式轉為整數 `1`。
 - **修正決策**：於 [models.py](../mvp/app/models.py) 實作 `UTCDateTime(TypeDecorator)` 統一 UTC 讀寫；於 [schemas.py](../mvp/app/schemas.py) 新增 `_reject_bool` 驗證器明確拒收布林值，並於 [test_security.py](../mvp/tests/test_security.py) 納入試驗確認回傳 `422`。
 
-#### 紀錄 3｜資安底線與公開版控邊界控管
-- **需求目標**：準備上傳公開 GitHub 交件，確保程式碼與歷史紀錄皆零個資、零本機路徑、零未授權原檔。
-- **AI 初版盲點**：首次規劃提交時未主動排除簡報原檔、應徵信草稿與舊 README 中的聯絡窗口姓名，且一度提出「每完成單一文件即 commit」的瑣碎作法。
-- **修正決策**：將原檔與應徵草稿納入 `.gitignore`，改寫公開 `README.md`、清除所有本機絕對路徑並重建乾淨 3 階段 `main` 歷史；同時確立「以完整階段為單位提交」之版控粒度。
+#### 紀錄 3｜認證機密管理、時序攻擊與錯誤資訊洩漏防護
+- **需求目標**：設計 MVP 的 Bearer Token 認證與全域錯誤處理，要求無硬編碼機密、抵禦基礎時序攻擊與越權（IDOR），且異常時絕不外洩內部系統資訊。
+- **AI 初版盲點**：為求本機 demo 便利，常見初版做法易於設定檔寫入預設測試 Token、以一般字串 `==` 或 dict lookup 比對 Token；且 FastAPI 預設 `RequestValidationError` 會將原始請求 `input` 原樣回顯，未捕捉例外亦可能暴露堆疊追蹤或 SQL 細節。
+- **發現與驗證**：對照 OWASP API Security 常見風險與簡報 Slide 7 資安底線逐項檢核，確認需同時消除硬編碼憑證、Token 比較時間差與錯誤回應敏感資訊回顯。
+- **修正決策**：
+  1. [config.py](../mvp/app/config.py) 預設 Token 皆為空字串，強制由環境變數或 `.env` 注入（僅提供 `.env.example` 佔位值）；[auth.py](../mvp/app/auth.py) 改以 `hmac.compare_digest` 執行常數時間比對。
+  2. [errors.py](../mvp/app/errors.py) 註冊全域例外處理器：驗證失敗（`422`）僅保留 `loc / msg / type` 並剝除原始 `input` 回顯；未捕捉例外（`500`）僅寫入伺服器 log，對外統一回傳固定 JSON。
+  3. 於 [test_security.py](../mvp/tests/test_security.py) 以 monkeypatch 拋出含主機路徑與 SQL 的 `RuntimeError`，驗證回應僅含 `INTERNAL_SERVER_ERROR` 且不含任何 `Traceback`、路徑或 SQL。
 
 ---
 
@@ -44,9 +48,9 @@
 1. **AI 哪一次幫你省下最多時間？**
    - 在 `architecture.md` 定案後，AI 一次依分層規格產出 FastAPI 全模組（`routers` / `services` / `models` / `schemas` / `auth` / `errors` / `seed.py`）與 15 項測試框架，大幅省下樣板與測試前置工時，讓我能專注於交易鎖、邊界驗證與產品取捨。
 2. **哪一次產生錯誤、不安全或不適合的內容？**
-   - 包含三處：(1) SQLite 預設延遲鎖在併發升級寫鎖時會直接報 `SQLITE_BUSY`；(2) 未攔截 JSON 布林轉整數與 SQLite 時區比較陷阱；(3) 初期提交規劃未先排除公司原檔、聯絡窗口個資與本機路徑，且 commit 過於瑣碎。
+   - 包含三處：(1) SQLite 預設延遲鎖在併發升級寫鎖時會直接報 `SQLITE_BUSY`；(2) 未攔截 JSON 布林轉整數與 SQLite 時區比較陷阱；(3) 認證與錯誤處理若採預設實作，易產生硬編碼預設 Token、非定時字串比對，以及 422 原始輸入回顯或 500 內部堆疊外洩風險。
 3. **你如何發現並修正？**
-   - 採「**規格預審 ＋ 實測驗證（Verification Before Completion）**」：以 `ThreadPoolExecutor + Barrier` 真實壓測併發鎖；對照 Slide 7 撰寫 `test_security.py` 並以 `uvicorn` + `curl` 實打；透過 `git log -p | grep` 掃描全歷史確認零個資與本機路徑後才推送。
+   - 採「**規格預審 ＋ 實測驗證（Verification Before Completion）**」：以 `ThreadPoolExecutor + Barrier` 真實壓測併發鎖；對照 Slide 7 與 OWASP 風險清單撰寫 `test_security.py`（涵蓋 IDOR、RBAC、布林／Mass Assignment、SQLi 與 500 故障注入）並以 `uvicorn` + `curl` 實打確認全部攔截生效。
 
 ---
 
