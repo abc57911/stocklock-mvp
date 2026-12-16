@@ -4,8 +4,8 @@
 
 ## 一、自動化實機操作影片
 
-- **影片檔案**：[stocklock-demo.mp4](media/stocklock-demo.mp4)（約 40 秒｜1280×800 H.264 MP4｜約 1.2 MB）
-- **影片涵蓋內容**：由本機真實啟動之 FastAPI + SQLite（WAL）環境，搭配 Playwright 逐步驅動 Swagger UI（`/docs`），實測完整正常流程（查詢商品 → 買家授權 → 建立保留單 `201` → 冪等重播 `200` → 確認付款 `200 CONFIRMED`）、兩項資安攔截（非法負數＋Mass Assignment `422`、IDOR 跨買家越權 `403`），以及最後展示真實 `pytest -v` 15 passed 測試結果。
+- **影片檔案**：[stocklock-demo.mp4](media/stocklock-demo.mp4)（約 1 分 53 秒｜1280×800 H.264 MP4｜約 2.9 MB）
+- **影片涵蓋內容**：由本機真實啟動之 FastAPI + SQLite（WAL）環境，搭配 Playwright 以擬真滑鼠移動、點擊波紋、橘金色聚光聚焦框與逐字輸入動畫逐步驅動 Swagger UI（`/docs`），實測完整正常流程（查詢商品 → 買家授權 → 建立保留單 `201` → 冪等重播 `200` → 確認付款 `200 CONFIRMED`）、兩項資安攔截（非法負數＋Mass Assignment `422`、IDOR 跨買家越權 `403`），以及最後展示真實 `pytest -v` 15 passed 測試結果。
 
 > 提示：於 GitHub 網頁點開 [stocklock-demo.mp4](media/stocklock-demo.mp4) 後，可點擊右上角 **Download / View raw** 檢視或播放完整影片；下方亦附上同批次實機操作截圖可直接線上瀏覽。
 
