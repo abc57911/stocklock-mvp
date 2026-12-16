@@ -1,0 +1,30 @@
+# Python / Virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & Secrets (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases & logs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+*.log
+
+# Local Interview Materials & Personal Drafts (do not publish)
+ChristyLove_工程師初試簡報.pptx
+application-email.md
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
